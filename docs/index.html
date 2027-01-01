@@ -26,7 +26,10 @@
 
     <!-- 화면 2: 영상과 대본. 유튜브가 #player를 영상으로 바꾸고, app.js가 #script를 채운다. -->
     <main id="watch-page" hidden>
-      <a id="back" href="#">← 영상 목록</a>
+      <div id="top-bar">
+        <a id="back" href="#">← 영상 목록</a>
+        <button id="korean-toggle" type="button">한국어 숨기기</button>
+      </div>
       <div id="video"><div id="player"></div></div>
       <div id="script"></div>
       <button id="follow" class="main-button" type="button" hidden>현재 위치로</button>

@@ -11,6 +11,7 @@ const pages = {
 };
 const scriptBox = document.querySelector("#script");
 const followButton = document.querySelector("#follow");
+const koreanToggle = document.querySelector("#korean-toggle");
 
 let player = null;       // 유튜브 플레이어 (리모컨)
 let playerReady = false; // 리모컨을 쓸 수 있는지
@@ -213,6 +214,28 @@ document.querySelector("#word-close").addEventListener("click", () => {
   if (resumeLater) player.playVideo();
   resumeLater = false;
 });
+
+// 8. 한국어를 숨기거나 보여준다. 문장마다 지우지 않고, 대본 칸에 표시만 붙이면 CSS가 모두 숨긴다.
+function setKorean(hidden) {
+  // 한국어가 사라지면 대본 길이가 바뀐다. 보던 문장이 제자리에 있도록 위치를 기억해 둔다.
+  const top = scriptBox.scrollTop;
+  const line = [...scriptBox.children].find((box) => box.offsetTop + box.offsetHeight > top);
+  const distance = line ? line.offsetTop - top : 0;
+
+  scriptBox.classList.toggle("hide-korean", hidden);
+  koreanToggle.textContent = hidden ? "한국어 보이기" : "한국어 숨기기";
+
+  if (line) scriptBox.scrollTo({ top: line.offsetTop - distance, behavior: "instant" });
+  if (following) scrollToCurrent();
+}
+
+koreanToggle.addEventListener("click", () => {
+  const hidden = !scriptBox.classList.contains("hide-korean");
+  localStorage.setItem("hideKorean", hidden);  // 다음에 열 때도 그대로 두려고 적어 둔다
+  setKorean(hidden);
+});
+
+setKorean(localStorage.getItem("hideKorean") === "true");  // 저장소에는 글자로 남아서 "true"와 비교한다
 
 window.addEventListener("hashchange", showPage);  // 화면을 옮기거나 '뒤로'를 눌렀을 때
 showPage();                                       // 처음 열었을 때

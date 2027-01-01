@@ -73,17 +73,30 @@ footer a { color: inherit; }
   flex-direction: column;
 }
 
-#back {
+#top-bar {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 0 20px;
+}
+
+#back, #korean-toggle {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--quiet);
   font-size: 0.9375rem;
+  line-height: 44px;
   text-decoration: none;
 }
 
+#korean-toggle { color: var(--text); }
+.hide-korean .ko { display: none; }
 #video {
   flex: none;
   width: 100%;
@@ -306,7 +319,7 @@ a.main-button {
 /* 폰을 가로로 눕히면 영상과 대본을 나란히 둔다. */
 @media (orientation: landscape) and (max-height: 500px) {
   #watch-page { flex-direction: row; align-items: center; }
-  #back { position: fixed; top: 0; left: 0; z-index: 1; width: auto; }
+  #top-bar { position: fixed; top: 0; left: 0; z-index: 1; width: 50%; margin: 0; }
   #video { width: 50%; margin: 0; }
   #script { width: 50%; height: 100%; margin: 0; }
   #word-panel { left: 50%; max-height: 80dvh; margin: 0; }
