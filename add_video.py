@@ -1,7 +1,9 @@
-"""유튜브 링크를 받아, 화면이 읽을 대본 파일을 docs 폴더에 만든다."""
+"""유튜브 링크를 받아 대본 파일을 만들고, 깃허브에 올려 폰에서 볼 수 있게 한다."""
 
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -15,7 +17,10 @@ from youtube_transcript_api import (
 
 from dictionary import find_meanings
 
-SITE = Path(__file__).parent / "docs"
+PROJECT = Path(__file__).parent
+SITE = PROJECT / "docs"
+# 설치 직후라 PC가 git의 위치를 아직 모르면 기본 설치 위치를 쓴다
+GIT = shutil.which("git") or r"C:\Program Files\Git\cmd\git.exe"
 ENGLISH = ["en", "en-US", "en-GB"]
 KOREAN = ["ko", "ko-KR"]
 MAX_SECONDS = 15  # 문장이 끝나지 않아도 이보다 길어지면 끊는다
@@ -122,12 +127,35 @@ def add_video(link):
     return title, len(sentences)
 
 
+def git(*command):
+    """git 명령을 실행한다. 실패하면 CalledProcessError가 나서 다음으로 넘어가지 않는다."""
+    return subprocess.run([GIT, *command], cwd=PROJECT, check=True, capture_output=True,
+                          text=True, encoding="utf-8", errors="replace").stdout
+
+
+def upload(title):
+    """영상 데이터만 커밋하고 푸시한다. 고치던 중인 다른 파일은 건드리지 않는다."""
+    data = ["docs/videos", "docs/videos.json"]
+    git("add", *data)
+    if git("status", "--porcelain", "--", *data):  # 바뀐 것이 있을 때만 커밋한다
+        git("commit", "-m", f"영상 추가: {title}", "--", *data)
+    git("push")  # 지난번에 올리지 못한 커밋이 있으면 함께 올라간다
+
+
 if __name__ == "__main__":
     link = sys.argv[1] if len(sys.argv) > 1 else input("유튜브 링크를 붙여넣고 엔터: ")
     try:
         title, count = add_video(link)
-        print(f"완성: {title} ({count}문장)")
+        print(f"대본 완성: {title} ({count}문장)")
+        print("깃허브에 올리는 중...")
+        upload(title)
+        print("올렸습니다. 1~2분 뒤 폰에서 새로고침하세요.")
     except ValueError as error:  # 링크가 틀렸거나, 필요한 자막이 없음
         sys.exit(str(error))
     except (CouldNotRetrieveTranscript, requests.RequestException) as error:
         sys.exit(f"유튜브에서 정보를 가져오지 못했습니다. ({type(error).__name__})")
+    except FileNotFoundError:
+        sys.exit("대본은 만들었지만 Git을 찾지 못해 올리지 못했습니다.")
+    except subprocess.CalledProcessError as error:
+        print(error.stderr.strip())
+        sys.exit("대본은 만들었지만 올리지 못했습니다. 인터넷을 확인하고 같은 링크로 다시 실행해 주세요.")
