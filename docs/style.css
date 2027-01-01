@@ -1,0 +1,317 @@
+:root {
+  color-scheme: dark;
+  --background: #14171c;
+  --text: #f4f5f7;
+  --quiet: #969da8;
+  --accent: #ffc857;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+.page, #menu {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 20px 40px;
+}
+
+#menu {
+  display: flex;
+  gap: 24px;
+  padding-bottom: 4px;
+}
+
+#menu a {
+  padding: 10px 0;
+  color: var(--quiet);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#menu a[aria-current] { color: var(--text); }
+
+footer {
+  margin-top: 32px;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+footer a { color: inherit; }
+
+.video-item {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.video-item img {
+  flex: none;
+  width: 128px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* 화면을 위(영상)와 아래(대본)로 나눈다. 대본 칸만 스크롤된다. */
+#watch-page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+#back {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+#video {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+#video iframe, #player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+#script {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 20px 50vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#message { margin: 0; padding: 20px; color: var(--quiet); text-align: center; }
+
+.line {
+  padding: 12px 0;
+  color: var(--quiet);
+  transition: color 0.25s;
+}
+
+.line p { margin: 0; overflow-wrap: anywhere; }
+
+.en {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ko {
+  margin-top: 6px !important;
+  font-size: 1rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.line.current { color: var(--text); }
+.line.current .time { color: var(--accent); }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.time {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.main-button, #backup button, .answers button, #word-close {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #454c57;
+  border-radius: 22px;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.main-button, .answers .main-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #14171c;
+}
+
+.main-button:disabled {
+  border-color: #454c57;
+  background: none;
+  color: var(--quiet);
+  cursor: default;
+}
+
+a.main-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+#follow {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+/* 단어와 뜻 창 */
+#script .word { cursor: pointer; }
+.word.selected { color: var(--accent); }
+
+#word-panel {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  max-height: 46dvh;
+  margin: 0 auto;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: #252a32;
+}
+
+#word-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#word-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+#word-meanings {
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  line-height: 1.55;
+}
+
+.entry-label {
+  margin: 10px 0 4px;
+  color: #b4bac4;
+  font-size: 0.875rem;
+}
+
+.entry ol { margin: 0; padding-left: 22px; }
+.entry li { overflow-wrap: anywhere; }
+
+#word-link {
+  padding: 8px 0;
+  color: var(--accent);
+  font-size: 0.9375rem;
+}
+
+/* 단어장 */
+.empty {
+  margin: 32px 0;
+  color: var(--quiet);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.saved-word {
+  padding: 18px 0;
+  border-bottom: 1px solid #2c323b;
+}
+
+.saved-word h2 { margin: 0; font-size: 1.25rem; }
+.saved-word p { margin: 6px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+.example, .next-date { color: var(--quiet); font-size: 0.9375rem; }
+
+.remove {
+  float: right;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -8px 0 8px;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+#backup { margin-top: 36px; }
+#backup h2 { margin: 0; font-size: 1rem; }
+#backup p { color: var(--quiet); font-size: 0.9375rem; line-height: 1.5; }
+#backup button { margin: 0 6px 8px 0; }
+
+/* 외우기 카드 */
+.left-count { color: var(--quiet); font-size: 0.9375rem; }
+.card h1 { margin: 24px 0 12px; font-size: 2.25rem; overflow-wrap: anywhere; }
+.card .en { margin: 0; color: #c9ced6; font-size: 1.125rem; font-weight: 400; }
+.card .meaning { margin: 24px 0 0; font-size: 1.125rem; line-height: 1.55; }
+.card .ko { color: var(--quiet); }
+.card > .main-button { width: 100%; margin-top: 32px; }
+
+.answers {
+  display: flex;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.answers button { flex: 1; min-height: 52px; }
+/* 폰을 가로로 눕히면 영상과 대본을 나란히 둔다. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #watch-page { flex-direction: row; align-items: center; }
+  #back { position: fixed; top: 0; left: 0; z-index: 1; width: auto; }
+  #video { width: 50%; margin: 0; }
+  #script { width: 50%; height: 100%; margin: 0; }
+  #word-panel { left: 50%; max-height: 80dvh; margin: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #script { scroll-behavior: smooth; }
+}
