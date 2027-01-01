@@ -124,7 +124,7 @@ def add_video(link):
     videos = json.loads(list_file.read_text(encoding="utf-8")) if list_file.exists() else []
     others = [video for video in videos if video["id"] != video_id]
     write_json(list_file, [{"id": video_id, "title": title}, *others])
-    return title, len(sentences)
+    return {"id": video_id, "title": title, "count": len(sentences)}
 
 
 def git(*command):
@@ -142,20 +142,30 @@ def upload(title):
     git("push")  # 지난번에 올리지 못한 커밋이 있으면 함께 올라간다
 
 
+def add_and_upload(link):
+    """대본을 만들고 올린다. 사용자가 알아야 할 문제는 ValueError에 설명을 담아 알린다."""
+    try:
+        result = add_video(link)
+    except (CouldNotRetrieveTranscript, requests.RequestException) as error:
+        raise ValueError(f"유튜브에서 정보를 가져오지 못했습니다. ({type(error).__name__})") from error
+
+    try:
+        upload(result["title"])
+        result["uploaded"] = True
+    except (FileNotFoundError, subprocess.CalledProcessError) as error:
+        print(getattr(error, "stderr", None) or error)  # 자세한 이유는 검은 창에 남긴다
+        result["uploaded"] = False
+    return result
+
+
 if __name__ == "__main__":
     link = sys.argv[1] if len(sys.argv) > 1 else input("유튜브 링크를 붙여넣고 엔터: ")
+    print("대본을 만들어 올리는 중...")
     try:
-        title, count = add_video(link)
-        print(f"대본 완성: {title} ({count}문장)")
-        print("깃허브에 올리는 중...")
-        upload(title)
-        print("올렸습니다. 1~2분 뒤 폰에서 새로고침하세요.")
-    except ValueError as error:  # 링크가 틀렸거나, 필요한 자막이 없음
+        result = add_and_upload(link)
+    except ValueError as error:
         sys.exit(str(error))
-    except (CouldNotRetrieveTranscript, requests.RequestException) as error:
-        sys.exit(f"유튜브에서 정보를 가져오지 못했습니다. ({type(error).__name__})")
-    except FileNotFoundError:
-        sys.exit("대본은 만들었지만 Git을 찾지 못해 올리지 못했습니다.")
-    except subprocess.CalledProcessError as error:
-        print(error.stderr.strip())
-        sys.exit("대본은 만들었지만 올리지 못했습니다. 인터넷을 확인하고 같은 링크로 다시 실행해 주세요.")
+    print(f'대본 완성: {result["title"]} ({result["count"]}문장)')
+    if not result["uploaded"]:
+        sys.exit("깃허브에는 올리지 못했습니다. 인터넷을 확인하고 같은 링크로 다시 실행해 주세요.")
+    print("깃허브에 올렸습니다. 1~2분 뒤 폰에서 새로고침하세요.")

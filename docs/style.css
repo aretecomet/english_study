@@ -316,6 +316,27 @@ a.main-button {
 }
 
 .answers button { flex: 1; min-height: 52px; }
+/* 영상 추가 */
+#add-form { margin-top: 20px; }
+#add-form label { display: block; margin-bottom: 8px; font-weight: 600; }
+
+#add-link {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  border: 1px solid #454c57;
+  border-radius: 12px;
+  background: #1d2127;
+  color: var(--text);
+  font: inherit;
+}
+
+#add-link:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#add-button { width: 100%; }
+.hint { color: var(--quiet); font-size: 0.9375rem; line-height: 1.5; }
+#add-result { line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+
 /* 폰을 가로로 눕히면 영상과 대본을 나란히 둔다. */
 @media (orientation: landscape) and (max-height: 500px) {
   #watch-page { flex-direction: row; align-items: center; }

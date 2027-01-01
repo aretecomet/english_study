@@ -12,6 +12,7 @@
     <nav id="menu" hidden>
       <a id="menu-list" href="#">영상</a>
       <a id="menu-words" href="#words">단어장</a>
+      <a id="menu-add" href="#add" hidden>추가</a>
     </nav>
     <p id="message" role="status" hidden></p>
 
@@ -63,8 +64,22 @@
     <!-- 화면 4: 외우기 카드 -->
     <main id="cards-page" class="page" hidden></main>
 
+    <!-- 화면 5: 영상 추가. PC에서 start.bat으로 열었을 때만 메뉴에 나온다. -->
+    <main id="add-page" class="page" hidden>
+      <form id="add-form">
+        <label for="add-link">유튜브 링크</label>
+        <input id="add-link" type="text" inputmode="url" autocomplete="off" required
+               placeholder="https://www.youtube.com/watch?v=...">
+        <button id="add-button" class="main-button" type="submit">대본 만들기</button>
+      </form>
+      <p class="hint">영어와 한국어 자막이 모두 있는 영상만 됩니다. TED 영상이 잘 맞습니다.</p>
+      <p id="add-result" role="status"></p>
+      <a id="add-open" class="main-button" hidden>대본 보기</a>
+    </main>
+
     <script src="words.js"></script>
     <script src="cards.js"></script>
+    <script src="add.js"></script>
     <script src="app.js"></script>
     <!-- app.js가 먼저 준비된 뒤에 유튜브 플레이어 프로그램을 받는다. -->
     <script src="https://www.youtube.com/iframe_api"></script>

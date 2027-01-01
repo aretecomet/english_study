@@ -8,6 +8,7 @@ const pages = {
   watch: document.querySelector("#watch-page"),
   words: document.querySelector("#words-page"),
   cards: document.querySelector("#cards-page"),
+  add: document.querySelector("#add-page"),
 };
 const scriptBox = document.querySelector("#script");
 const followButton = document.querySelector("#follow");
@@ -24,15 +25,16 @@ let following = true;    // 대본이 영상을 따라 내려가는 중인지
 let resumeLater = false; // 뜻 창을 닫으면 영상을 이어서 재생할지
 
 // 1. 주소의 # 뒤를 보고 화면을 고른다.
-//    없음 → 영상 목록, words → 단어장, cards → 외우기, 그 밖에는 영상의 고유번호
+//    없음 → 영상 목록, words → 단어장, cards → 외우기, add → 영상 추가, 그 밖에는 영상의 고유번호
 function showPage() {
   const name = location.hash.slice(1);
-  const page = name === "" ? "list" : name === "words" || name === "cards" ? name : "watch";
+  const page = name === "" ? "list" : ["words", "cards", "add"].includes(name) ? name : "watch";
 
   for (const key in pages) pages[key].hidden = key !== page;
   menu.hidden = page === "watch";
   document.querySelector("#menu-list").ariaCurrent = page === "list" ? "page" : null;
   document.querySelector("#menu-words").ariaCurrent = page === "words" || page === "cards" ? "page" : null;
+  document.querySelector("#menu-add").ariaCurrent = page === "add" ? "page" : null;
   document.title = "나의 영어 공부";
   showMessage("");
   closeWord();
