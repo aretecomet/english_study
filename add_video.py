@@ -23,9 +23,13 @@ SITE = PROJECT / "docs"
 GIT = shutil.which("git") or r"C:\Program Files\Git\cmd\git.exe"
 ENGLISH = ["en", "en-US", "en-GB"]
 KOREAN = ["ko", "ko-KR"]
-MAX_SECONDS = 15  # 문장이 끝나지 않아도 이보다 길어지면 끊는다
+MAX_SECONDS = 12  # 이보다 긴 문장은 쉼표에서 나눈다
+MIN_WORDS = 3  # "Yeah." 같은 짧은 말은 따로 떼지 않고 다음 문장과 함께 둔다
 CREDIT = re.compile(r"(Translator|Reviewer|Transcriber|번역|검토)\s*:")
-SENTENCE_END = re.compile(r"[.?!…][\"'”’)]*$|\)$")  # . ? ! 또는 (박수) 같은 괄호로 끝남
+SPEAKER = re.compile(r"[A-Z]{2}:$")  # CA: 처럼 말하는 사람 표시
+SENTENCE_END = re.compile(r"(?<!\bMr)(?<!\bMs)(?<!\bDr)(?<!\bMrs)[.?!…][\"'”’)]*$")
+NEXT_START = re.compile(r"[\"'“‘]?[A-Z0-9]")  # 다음 문장은 대문자나 숫자로 시작한다
+JOINING = {"and", "but", "so", "because", "which", "or", "where", "if", "then", "that's"}
 
 
 def get_video_id(link):
@@ -61,24 +65,70 @@ def fetch_lines(transcripts, languages, name):
     return [line for line in lines if line["text"] and not CREDIT.match(line["text"])]
 
 
-def group_sentences(lines):
-    """영어 자막 줄을 문장이 끝날 때까지 이어 붙인다."""
-    sentences = []
-    current = None
+def split_into_words(lines):
+    """줄을 단어로 쪼개고, 글자 수에 비례해서 단어마다 시간을 나눠 준다."""
+    words = []
     for line in lines:
-        if current is None:
-            current = {"start": line["start"], "end": line["end"], "en": line["text"], "ko": ""}
-        else:
-            current["end"] = line["end"]
-            current["en"] += " " + line["text"]
+        # "rockets.EM:"이나 "How?(Laughter)"처럼 붙어 있는 곳을 띄운다
+        text = re.sub(r"(?<=[^\sA-Z(])(?=[A-Z]{2}: )|(?<=[^\s(])(?=\([A-Z])", " ", line["text"]).split()
+        time = line["start"]
+        per_letter = (line["end"] - line["start"]) / sum(len(word) for word in text)
+        for word in text:
+            end = time + per_letter * len(word)
+            words.append({"start": time, "end": end, "text": word})
+            time = end
+    return words
 
-        too_long = current["end"] - current["start"] >= MAX_SECONDS
-        if SENTENCE_END.search(line["text"]) or too_long:
-            sentences.append(current)
-            current = None
-    if current:
-        sentences.append(current)
-    return sentences
+
+def is_sentence_end(sentence, following):
+    """지금까지 모은 단어들(sentence)이 following 앞에서 끝나는지 판단한다."""
+    last = sentence[-1]["text"]
+    if SPEAKER.match(following) or re.match(r"\([A-Z]", following):  # 다른 사람의 말, (Laughter)
+        return True
+    if re.match(r"\([A-Z]", sentence[0]["text"]):  # (Rocket launch)처럼 괄호로 된 표시
+        return last.endswith(")")
+    spoken = [word for word in sentence if not SPEAKER.match(word["text"])]
+    return bool(len(spoken) >= MIN_WORDS
+                and SENTENCE_END.search(last) and NEXT_START.match(following))
+
+
+def split_long(sentence):
+    """너무 긴 문장은 가운데에서 가까운 쉼표나 -- 뒤에서 둘로 나눈다."""
+    start, end = sentence[0]["start"], sentence[-1]["end"]
+    if end - start <= MAX_SECONDS:
+        return [sentence]
+
+    def distance(i):  # 가운데에서 먼 정도. and, but 앞은 나누기 좋은 자리라 조금 깎아 준다
+        bonus = 4 if sentence[i]["text"].lower() in JOINING else 0
+        return abs(sentence[i]["start"] - (start + end) / 2) - bonus
+
+    places = [i for i in range(6, len(sentence) - 5)
+              if re.search(r"(,|--|—|;|:)[\"”]?$", sentence[i - 1]["text"])]
+    if not places:
+        return [sentence]
+    cut = min(places, key=distance)
+    return split_long(sentence[:cut]) + split_long(sentence[cut:])
+
+
+def group_sentences(lines):
+    """영어 자막을 문장 단위로 다시 묶는다."""
+    words = split_into_words(lines)
+    groups = []
+    current = []
+    for i, word in enumerate(words):
+        current.append(word)
+        if i + 1 == len(words) or is_sentence_end(current, words[i + 1]["text"]):
+            groups.extend(split_long(current))
+            current = []
+    return [
+        {
+            "start": round(group[0]["start"], 2),
+            "end": round(group[-1]["end"], 2),
+            "en": " ".join(word["text"] for word in group),
+            "ko": "",
+        }
+        for group in groups
+    ]
 
 
 def add_korean(sentences, korean_lines):
@@ -108,12 +158,18 @@ def write_json(path, data):
 
 def add_video(link):
     video_id = get_video_id(link)
+    script_file = SITE / "videos" / f"{video_id}.json"
+    if script_file.exists():  # 직접 번역한 대본은 유튜브 자막으로 덮어쓰지 않는다
+        script = json.loads(script_file.read_text(encoding="utf-8"))
+        if "translator" in script:
+            return {"id": video_id, "title": script["title"], "count": len(script["sentences"])}
+
     transcripts = YouTubeTranscriptApi().list(video_id)
     sentences = group_sentences(fetch_lines(transcripts, ENGLISH, "영어"))
     add_korean(sentences, fetch_lines(transcripts, KOREAN, "한국어"))
     title = fetch_title(video_id)
 
-    write_json(SITE / "videos" / f"{video_id}.json", {
+    write_json(script_file, {
         "title": title,
         "sentences": sentences,
         "words": find_meanings(sentences),
